@@ -1,6 +1,6 @@
 # OWASP Juice Shop CTF Walkthrough (v20.5.0 on Kali Linux)
 
-This repository documents how I set up **OWASP Juice Shop (`v20.5.0`)** in Docker on **Kali Linux** and solved **9 challenges** end-to-end. Everything is combined into this walkthrough—covering the exact commands, flags, screenshots, troubleshooting notes, and missing browser/DevTools inspection steps so every exploit is reproducible from start to finish.
+This repository documents how I set up **OWASP Juice Shop (`v20.5.0`)** in Docker on **Kali Linux** and solved **9 challenges** end-to-end. Everything is combined into this single walkthrough which covering the exact commands, flags, screenshots, troubleshooting notes, and missing browser/DevTools inspection steps so every exploit is reproducible from start to finish.
 
 ---
 
@@ -65,7 +65,7 @@ sudo apt install docker.io
 
 **Command Breakdown & Why:**
 - `sudo` — Runs the command with `root` privileges required for system package installation.
-- `sudo apt update` — Refreshes Kali's local index of available packages from configured repositories (`http://mirror.sg.gs/kali kali-rolling`). It does **not** upgrade or install packages by itself; it ensures `apt` knows the latest versions and dependencies before installing. *(Note: `581 packages can be upgraded`; running `sudo apt upgrade -y` is optional.)*
+- `sudo apt update` — Refreshes Kali's local index of available packages from configured repositories (`http://mirror.sg.gs/kali kali-rolling`). It does **not** upgrade or install packages by itself but it ensures `apt` knows the latest versions and dependencies before installing. *(Note: `581 packages can be upgraded`; running `sudo apt upgrade -y` is optional.)*
 - `sudo apt install docker.io` — Installs the Kali/Debian-maintained Docker Engine package (`28.5.2+dfsg4-5` in this lab, as opposed to `docker-ce` from Docker Inc.'s upstream repo).
 
 ### Step 2 — Start, enable, and verify the Docker service
@@ -84,7 +84,7 @@ sudo docker --version
 - `docker --version` — Confirms the Docker CLI is installed (`Docker version 28.5.2+dfsg4, build 9cc6dea...`).
 
 > [!TIP]
-> **Running Docker as a non-root user (`alia@kali`):** Later steps run as `alia@kali` without `sudo`. If you get `permission denied` on `/var/run/docker.sock`, add your user to the `docker` group and reload your session:
+> **Running Docker as a non-root user (`alia@kali`):** Later steps run as `alia@kali` without `sudo`. I got `permission denied` on `/var/run/docker.sock`, then I add my user to the `docker` group and reload the session:
 > ```bash
 > sudo usermod -aG docker $USER
 > newgrp docker
@@ -117,7 +117,7 @@ docker run --rm -p 3000:3000 bkimminich/juice-shop
 - `docker run --rm -p 3000:3000 bkimminich/juice-shop` — Starts a container from the image:
   - `--rm` — Automatically deletes the container filesystem when stopped (`Ctrl+C`), keeping disposable lab runs clean *(note: progress is reset on exit unless you omit `--rm`)*.
   - `-p 3000:3000` — Publishes container port `3000` to host port `3000` (`host:container`), making the app reachable at `http://127.0.0.1:3000/#/`.
-- **Reading the startup log:** Confirming `info: Server listening on port 3000` shows the app is ready. The log also warns when `http://localhost:11434/v1` is unreachable—which explains why **Chatbot Prompt Injection** in `v20.5.0` requires setting up Ollama later.
+- **Reading the startup log:** Confirming `info: Server listening on port 3000` shows the app is ready. The log also warns when `http://localhost:11434/v1` is unreachable which explains why **Chatbot Prompt Injection** in `v20.5.0` requires setting up Ollama later.
 
 ### Day-to-day container management commands
 
@@ -139,13 +139,6 @@ docker start <container_id>
 - **Goal:** Find the hidden Score Board page that tracks challenge progress without it being linked in the visible navigation menu.
 
 ### Step 1 — Notice the hint
-
-![Homepage banner mentioning the Score Board](images/01-score-board/step-01.png)
-
-The welcome tooltip on `http://127.0.0.1:3000/#/` states: *"Your progress exploiting these is tracked on a Score Board"*, without linking to it directly.
-
-### Step 2 — Check running containers and resume Juice Shop
-
 ```bash
 docker ps
 docker ps -a
@@ -153,7 +146,13 @@ sudo systemctl start docker
 docker start f6f29cbc7ec9
 ```
 
+![Homepage banner mentioning the Score Board](images/01-score-board/step-01.png)
+
+### Step 2 — Check running containers and resume Juice Shop
+
 ![docker ps and restarting the juice-shop container](images/01-score-board/step-02.png)
+
+The welcome tooltip on `http://127.0.0.1:3000/#/` states: *"Your progress exploiting these is tracked on a Score Board"*, without linking to it directly.
 
 **Command Breakdown & Why:**
 - `docker ps` confirms `bkimminich/juice-shop` (`f6f29cbc7ec9`, `dazzling_torvalds`) is mapped on `0.0.0.0:3000->3000/tcp`.
@@ -164,7 +163,7 @@ docker start f6f29cbc7ec9
 
 ![Homepage with DevTools Debugger open on main.js](images/01-score-board/step-03.png)
 
-Press `F12` (or `Ctrl + Shift + I`) and open **Debugger** → **Sources**. In Juice Shop `v20.5.0`, the Angular frontend is bundled with Rolldown (`main.js`, `polyfills.js`, `rolldown-runtime-*.js`, `chunk-*.js`). Because `main.js` is minified onto long single lines, it is hard to search directly in raw form.
+Right click, select inspect and open **Debugger** → **Sources**. In Juice Shop `v20.5.0`, the Angular frontend is bundled with Rolldown (`main.js`, `polyfills.js`, `rolldown-runtime-*.js`, `chunk-*.js`). Because `main.js` is minified onto long single lines, it is hard to search directly in raw form.
 
 ### Step 4 — Beautify `main.js` and search for `score`
 
@@ -183,7 +182,7 @@ and `selectors: [["app-score-board"]]`.
 
 Browse to `http://127.0.0.1:3000/#/score-board`. Angular's hash router loads the Score Board immediately and triggers the green banner: **`You successfully solved a challenge: Score Board`**.
 
-**Takeaway:** Hiding a route from the UI navigation menu is security through obscurity, not access control. SPAs ship their client-side routing table in `main.js`; protected routes must always enforce server-side authentication and authorization.
+**Takeaway:** Hiding a route from the UI navigation menu is security through obscurity, not access control. SPAs ship their client-side routing table in `main.js` which protected routes must always enforce server-side authentication and authorization.
 
 ---
 
@@ -197,6 +196,7 @@ Browse to `http://127.0.0.1:3000/#/score-board`. Angular's hash router loads the
 ```text
 http://127.0.0.1:3000/#/score-board?searchQuery=bonus
 ```
+or click on **Score Board** options on main page
 
 ![Score Board filtered to "bonus", showing the exact required payload](images/02-bonus-payload/step-01.png)
 
@@ -521,6 +521,7 @@ showBitcoinQrCode() {
 http://127.0.0.1:3000/redirect?to=https://blockchain.info/address/1AbKfgvw9psQ41NbLi8kufDQTezwG8DRZm
 ```
 
+copy the url and paste it in search box
 *(Or inspect the `302 Found` redirect header with `curl -i "http://127.0.0.1:3000/redirect?to=https://blockchain.info/address/1AbKfgvw9psQ41NbLi8kufDQTezwG8DRZm"`.)*
 
 ![Redirected to blockchain.info address page](images/09-outdated-allowlist/step-03.png)
