@@ -1,6 +1,6 @@
 # OWASP Juice Shop CTF Walkthrough (v20.5.0 on Kali Linux)
 
-This repository documents how I set up **OWASP Juice Shop (`v20.5.0`)** in Docker on **Kali Linux** and solved **9 challenges** end-to-end. Everything is combined into this single walkthrough—covering the exact commands, flags, screenshots, troubleshooting notes, and missing browser/DevTools inspection steps so every exploit is reproducible from start to finish.
+This repository documents how I set up **OWASP Juice Shop (`v20.5.0`)** in Docker on **Kali Linux** and solved **9 challenges** end-to-end. Everything is combined into this walkthrough—covering the exact commands, flags, screenshots, troubleshooting notes, and missing browser/DevTools inspection steps so every exploit is reproducible from start to finish.
 
 ---
 
